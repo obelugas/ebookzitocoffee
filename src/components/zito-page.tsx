@@ -228,15 +228,17 @@ function Learning() {
       <div className="wrap learning-grid">
         <div className="learning-photo">
           <video
-            src="/video-cerejas-site-5s.mp4"
+            className="zito-loop"
+            src="/videos/cerejas.mp4"
             poster={cerejas.url}
+            aria-label="Cerejas de café maduras secando na origem"
+            width={900}
+            height={1186}
             autoPlay
             muted
             loop
             playsInline
-            width={900}
-            height={1186}
-            aria-label="Cerejas de café maduras secando na origem"
+            preload="metadata"
           />
           <span>DO GRÃO À SUA XÍCARA.</span>
         </div>
@@ -448,16 +450,17 @@ function About() {
     <section className="about-section">
       <div className="wrap about-grid">
         <video
-          className="about-photo"
-          src="/video-moagem-site-5s.mp4"
+          className="about-photo zito-loop"
+          src="/videos/moagem.mp4"
           poster={moagem.url}
+          aria-label="Preparo de café com moagem fresca no moedor"
+          width={900}
+          height={1600}
           autoPlay
           muted
           loop
           playsInline
-          width={900}
-          height={1600}
-          aria-label="Preparo de café com moagem fresca na máquina de espresso"
+          preload="metadata"
         />
         <div>
           <Label>Sobre a Zito</Label>

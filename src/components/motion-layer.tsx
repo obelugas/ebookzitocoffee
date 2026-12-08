@@ -27,7 +27,14 @@ const CURTAIN = ".learning-photo img, .learning-photo video, .cost-photo img, .a
 export function MotionLayer() {
   useEffect(() => {
     if (typeof window === "undefined" || !("IntersectionObserver" in window)) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // Vídeos em loop ficam parados no pôster para quem pediu menos movimento.
+      document.querySelectorAll<HTMLVideoElement>("video.zito-loop").forEach((v) => {
+        v.autoplay = false;
+        v.pause();
+      });
+      return;
+    }
 
     const root = document.documentElement;
     const viewport = window.innerHeight;
