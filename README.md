@@ -6,6 +6,14 @@ This project was built with [Lovable](https://lovable.dev).
 
 **Live app**: https://ebookzitocoffee.lovable.app
 
+## Checkout InfinitePay
+
+A página vende o ebook "Café Bom e Barato" por R$ 9,90 com o Checkout Integrado da InfinitePay. O botão de compra chama `POST /api/checkout/create`, o servidor cria o link na InfinitePay e o navegador vai para a página de pagamento, onde a pessoa paga com Pix ou cartão. Depois do pagamento, ela volta para `/obrigado`, que confirma com o `payment_check`, e só então libera o download do PDF.
+
+Configuração e teste: ver `docs/infinitepay-checkout.md`. As variáveis `INFINITEPAY_API_KEY` e `INFINITEPAY_HANDLE` vão em Secrets no Lovable ou nas variáveis de ambiente da hospedagem. Nunca vão para o repositório.
+
+Falta subir o PDF do ebook para `public/Cafe-Bom-e-Barato-Zito.pdf`. Sem ele, o download devolve 503.
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/222c1697-21e6-40fb-9c5a-36f6713a27cf).
