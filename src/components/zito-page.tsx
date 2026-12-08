@@ -227,12 +227,16 @@ function Learning() {
     <section className="learning-section">
       <div className="wrap learning-grid">
         <div className="learning-photo">
-          <img
-            src={cerejas.url}
-            alt="Cerejas de café maduras secando na origem"
+          <video
+            src="/video-cerejas-site-5s.mp4"
+            poster={cerejas.url}
+            autoPlay
+            muted
+            loop
+            playsInline
             width={900}
             height={1186}
-            loading="lazy"
+            aria-label="Cerejas de café maduras secando na origem"
           />
           <span>DO GRÃO À SUA XÍCARA.</span>
         </div>
@@ -443,13 +447,17 @@ function About() {
   return (
     <section className="about-section">
       <div className="wrap about-grid">
-        <img
+        <video
           className="about-photo"
-          src={moagem.url}
-          alt="Preparo de café com moagem fresca na máquina de espresso"
+          src="/video-moagem-site-5s.mp4"
+          poster={moagem.url}
+          autoPlay
+          muted
+          loop
+          playsInline
           width={900}
           height={1600}
-          loading="lazy"
+          aria-label="Preparo de café com moagem fresca na máquina de espresso"
         />
         <div>
           <Label>Sobre a Zito</Label>

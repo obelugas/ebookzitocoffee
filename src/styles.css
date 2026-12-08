@@ -465,7 +465,8 @@ h3 {
 .learning-photo {
   position: relative;
 }
-.learning-photo img {
+.learning-photo img,
+.learning-photo video {
   display: block;
   width: 100%;
   height: 510px;
@@ -1105,7 +1106,8 @@ h3 {
     grid-template-columns: 1fr;
     gap: 35px;
   }
-  .learning-photo img {
+  .learning-photo img,
+  .learning-photo video {
     height: 330px;
     border-radius: 100px 100px 4px 4px;
   }
