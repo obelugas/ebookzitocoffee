@@ -22,7 +22,7 @@ const REVEAL_GROUPS = [
   ".faq > div:first-child > *, .faq-item",
   ".final-call .wrap > *",
 ];
-const CURTAIN = ".learning-photo img, .cost-photo img, .about-photo";
+const CURTAIN = ".learning-photo img, .learning-photo video, .cost-photo img, .about-photo";
 
 export function MotionLayer() {
   useEffect(() => {
