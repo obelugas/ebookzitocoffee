@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Page architecture
+- Keep the single-page Zito landing sections in src/components/zito-page.tsx and route metadata in src/routes/index.tsx, so presentation stays separate from routing.
+- Reference uploaded media through committed src/assets/*.asset.json pointers; only the derived favicon is stored in public.
+- Keep brand colors, typography and layout styles centralized in src/styles.css so sections share consistent semantic tokens.
+- Purchase links share BuyLink with a checkout TODO and never simulate a transaction.
