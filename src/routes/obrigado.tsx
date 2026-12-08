@@ -25,6 +25,10 @@ type PaymentParams = {
   orderNsu: string;
   transactionNsu: string;
   slug: string;
+  invoiceSlug: string;
+  receiptUrl: string;
+  captureMethod: string;
+  paymentMethod: string;
 };
 
 function ObrigadoPage() {
@@ -32,34 +36,88 @@ function ObrigadoPage() {
   const [params, setParams] = useState<PaymentParams | null>(null);
 
   useEffect(() => {
+    // Os nomes dos parametros do redirect nao sao garantidos: a
+    // documentacao oficial descreve o retorno ora com order_nsu,
+    // transaction_nsu e slug, ora com receipt_url, order_nsu e o metodo
+    // de pagamento, e o slug pode chegar como invoice_slug. Por isso
+    // lemos todos os parametros e usamos invoice_slug como slug quando
+    // o slug nao existir.
     const search = new URLSearchParams(window.location.search);
     const orderNsu = search.get("order_nsu") ?? "";
     const transactionNsu = search.get("transaction_nsu") ?? "";
-    const slug = search.get("slug") ?? "";
+    const invoiceSlug = search.get("invoice_slug") ?? "";
+    const slug = search.get("slug") ?? invoiceSlug;
+    const receiptUrl = search.get("receipt_url") ?? "";
+    const captureMethod = search.get("capture_method") ?? "";
+    const paymentMethod = search.get("payment_method") ?? "";
     if (!orderNsu) {
       setStatus("error");
       return;
     }
-    setParams({ orderNsu, transactionNsu, slug });
-    const query = new URLSearchParams({
-      order_nsu: orderNsu,
-      transaction_nsu: transactionNsu,
+    const paymentParams: PaymentParams = {
+      orderNsu,
+      transactionNsu,
       slug,
-    });
-    fetch(`/api/checkout/status?${query.toString()}`)
-      .then(async (response) => {
+      invoiceSlug,
+      receiptUrl,
+      captureMethod,
+      paymentMethod,
+    };
+    setParams(paymentParams);
+    const query = new URLSearchParams();
+    query.set("order_nsu", orderNsu);
+    if (transactionNsu) query.set("transaction_nsu", transactionNsu);
+    if (slug) query.set("slug", slug);
+    if (invoiceSlug) query.set("invoice_slug", invoiceSlug);
+    if (receiptUrl) query.set("receipt_url", receiptUrl);
+    if (captureMethod) query.set("capture_method", captureMethod);
+    if (paymentMethod) query.set("payment_method", paymentMethod);
+    let cancelled = false;
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    async function checkStatus(attempt: number): Promise<void> {
+      try {
+        const response = await fetch(`/api/checkout/status?${query.toString()}`);
         if (!response.ok) {
-          setStatus("error");
+          // A confirmacao do Pix pode demorar. Se a primeira tentativa
+          // falhar, tenta uma segunda vez depois de 2 segundos antes de
+          // mostrar erro.
+          if (attempt === 0) {
+            await sleep(2000);
+            if (!cancelled) await checkStatus(1);
+            return;
+          }
+          if (!cancelled) setStatus("error");
           return;
         }
         const data = (await response.json()) as { paid?: unknown };
-        setStatus(data.paid === true ? "paid" : "not-paid");
-      })
-      .catch(() => setStatus("error"));
+        if (!cancelled) setStatus(data.paid === true ? "paid" : "not-paid");
+      } catch {
+        if (attempt === 0) {
+          await sleep(2000);
+          if (!cancelled) await checkStatus(1);
+          return;
+        }
+        if (!cancelled) setStatus("error");
+      }
+    }
+    void checkStatus(0);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const downloadHref = params
-    ? `/api/ebook/download?order_nsu=${encodeURIComponent(params.orderNsu)}&transaction_nsu=${encodeURIComponent(params.transactionNsu)}&slug=${encodeURIComponent(params.slug)}`
+    ? (() => {
+        const query = new URLSearchParams();
+        query.set("order_nsu", params.orderNsu);
+        if (params.transactionNsu) query.set("transaction_nsu", params.transactionNsu);
+        if (params.slug) query.set("slug", params.slug);
+        if (params.invoiceSlug) query.set("invoice_slug", params.invoiceSlug);
+        if (params.receiptUrl) query.set("receipt_url", params.receiptUrl);
+        if (params.captureMethod) query.set("capture_method", params.captureMethod);
+        if (params.paymentMethod) query.set("payment_method", params.paymentMethod);
+        return `/api/ebook/download?${query.toString()}`;
+      })()
     : "#";
 
   return (
@@ -129,7 +187,6 @@ function ObrigadoPage() {
             <p>
               <a className="buy-link" href="/">
                 Voltar à página inicial
-                <span aria-hidden="true">↗</span>
               </a>
             </p>
           </>

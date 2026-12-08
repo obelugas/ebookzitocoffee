@@ -20,6 +20,17 @@ export class InfinitePayNotConfiguredError extends Error {
   }
 }
 
+// Erro do payment_check. Guarda o ultimo status HTTP para o log do
+// servidor, sem expor a API key nem detalhes internos ao utilizador.
+export class PaymentCheckError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = "PaymentCheckError";
+    this.status = status;
+  }
+}
+
 export type InfinitePayConfig = {
   apiKey: string;
   handle: string;
@@ -115,40 +126,24 @@ export type CheckPaymentInput = {
   orderNsu: string;
   transactionNsu?: string;
   slug?: string;
+  // Alias do slug. O redirect da InfinitePay pode devolver o slug como
+  // invoice_slug, e o payment_check pode exigi-lo com esse nome.
+  invoiceSlug?: string;
   env?: unknown;
 };
 
-// Confirma o pagamento na InfinitePay. Esta e a unica confirmacao que
-// libera o ebook. O webhook sozinho nao libera nada.
-export async function checkPayment(input: CheckPaymentInput): Promise<PaymentStatus> {
-  const config = getInfinitePayConfig(input.env);
-  if (!config) throw new InfinitePayNotConfiguredError();
-  const body: Record<string, string> = { order_nsu: input.orderNsu };
-  if (input.transactionNsu) body.transaction_nsu = input.transactionNsu;
-  if (input.slug) body.slug = input.slug;
-  const response = await fetch(PAYMENT_CHECK_URL, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "X-Api-Key": config.apiKey,
-    },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `Nao foi possivel confirmar o pagamento (status ${response.status}).`,
-    );
-  }
-  const data = (await response.json()) as {
-    paid?: unknown;
-    amount?: unknown;
-    paid_amount?: unknown;
-    installments?: unknown;
-    capture_method?: unknown;
-    order_nsu?: unknown;
-    transaction_nsu?: unknown;
-    slug?: unknown;
-  };
+type PaymentCheckResponse = {
+  paid?: unknown;
+  amount?: unknown;
+  paid_amount?: unknown;
+  installments?: unknown;
+  capture_method?: unknown;
+  order_nsu?: unknown;
+  transaction_nsu?: unknown;
+  slug?: unknown;
+};
+
+function parsePaymentStatus(data: PaymentCheckResponse): PaymentStatus {
   return {
     paid: data.paid === true,
     amount: typeof data.amount === "number" ? data.amount : undefined,
@@ -160,4 +155,67 @@ export async function checkPayment(input: CheckPaymentInput): Promise<PaymentSta
       typeof data.transaction_nsu === "string" ? data.transaction_nsu : undefined,
     slug: typeof data.slug === "string" ? data.slug : undefined,
   };
+}
+
+// Confirma o pagamento na InfinitePay. Esta e a unica confirmacao que
+// libera o ebook. O webhook sozinho nao libera nada.
+//
+// Os nomes dos parametros do redirect nao sao garantidos: a documentacao
+// oficial descreve o retorno ora com order_nsu, transaction_nsu e slug,
+// ora com receipt_url, order_nsu e o metodo de pagamento, e o slug pode
+// chegar como invoice_slug. Por isso o payment_check tenta as variantes
+// por ordem, primeiro order_nsu com transaction_nsu e slug, depois
+// order_nsu com transaction_nsu, depois so order_nsu. Se uma variante
+// devolver JSON valido, essa resposta vale, mesmo que paid seja false.
+// So lanca erro depois de todas as variantes falharem.
+export async function checkPayment(input: CheckPaymentInput): Promise<PaymentStatus> {
+  const config = getInfinitePayConfig(input.env);
+  if (!config) throw new InfinitePayNotConfiguredError();
+  const slug = input.slug ?? input.invoiceSlug;
+  const withTransaction: Record<string, string> = { order_nsu: input.orderNsu };
+  if (input.transactionNsu) withTransaction.transaction_nsu = input.transactionNsu;
+  const withSlug: Record<string, string> = { ...withTransaction };
+  if (slug) withSlug.slug = slug;
+  const variants: Record<string, string>[] = [];
+  if (slug) variants.push(withSlug);
+  variants.push(withTransaction);
+  variants.push({ order_nsu: input.orderNsu });
+  const seen = new Set<string>();
+  const uniqueVariants = variants.filter((body) => {
+    const key = JSON.stringify(body);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  let lastStatus: number | undefined;
+  for (const body of uniqueVariants) {
+    const response = await fetch(PAYMENT_CHECK_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "X-Api-Key": config.apiKey,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      lastStatus = response.status;
+      continue;
+    }
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      lastStatus = response.status;
+      continue;
+    }
+    if (data == null || typeof data !== "object") {
+      lastStatus = response.status;
+      continue;
+    }
+    return parsePaymentStatus(data as PaymentCheckResponse);
+  }
+  throw new PaymentCheckError(
+    `Nao foi possivel confirmar o pagamento${lastStatus ? ` (status ${lastStatus})` : ""}.`,
+    lastStatus,
+  );
 }
