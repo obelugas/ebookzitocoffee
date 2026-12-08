@@ -89,12 +89,41 @@ const questions = [
   ],
 ];
 function BuyLink({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
-  // TODO: trocar pelo link real do checkout. Não simular compra ou pagamento.
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  async function startCheckout() {
+    if (state === "loading") return;
+    setState("loading");
+    try {
+      const response = await fetch("/api/checkout/create", { method: "POST" });
+      if (!response.ok) throw new Error("checkout indisponivel");
+      const data = (await response.json()) as { url?: unknown };
+      if (typeof data.url !== "string" || data.url.length === 0) {
+        throw new Error("checkout sem url");
+      }
+      window.location.assign(data.url);
+    } catch {
+      setState("error");
+    }
+  }
+  const label =
+    state === "loading"
+      ? "A abrir o checkout..."
+      : state === "error"
+        ? "Checkout indisponível. Tenta de novo."
+        : compact
+          ? "Quero o guia por R$ 9,90"
+          : "Quero meu guia por R$ 9,90";
   return (
-    <a className={`buy-link ${className}`} href="#">
-      {compact ? "Quero o guia por R$ 9,90" : "Quero meu guia por R$ 9,90"}
+    <button
+      type="button"
+      className={`buy-link ${className}`}
+      onClick={startCheckout}
+      disabled={state === "loading"}
+      aria-live="polite"
+    >
+      {label}
       <span aria-hidden="true">↗</span>
-    </a>
+    </button>
   );
 }
 function Label({ children }: { children: React.ReactNode }) {
