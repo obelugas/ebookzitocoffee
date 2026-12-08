@@ -1289,3 +1289,253 @@ h3 {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Toque de vida: camada só de aparência.
+ * Anima com opacity, clip-path e as propriedades translate/scale/rotate, que se
+ * somam ao transform existente sem substituí-lo. Nada aqui muda layout, texto
+ * ou o checkout. Com prefers-reduced-motion, nada disto roda.
+ * ------------------------------------------------------------------------- */
+@keyframes zito-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes zito-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes zito-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+@keyframes zito-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes zito-sway {
+  50% {
+    rotate: -4deg;
+  }
+}
+@keyframes zito-draw {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes zito-shine {
+  0%,
+  72% {
+    translate: -120% 0;
+  }
+  100% {
+    translate: 220% 0;
+  }
+}
+@keyframes zito-dock {
+  from {
+    translate: 0 110%;
+  }
+}
+@keyframes zito-progress {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* Textura de papel, bem leve, para tirar o digital chapado. */
+.zito-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada do hero: puro CSS, termina sempre visível. */
+  .hero-copy > * {
+    animation: zito-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .hero-copy > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .hero-copy > :nth-child(3) {
+    animation-delay: 0.2s;
+  }
+  .hero-copy > :nth-child(4) {
+    animation-delay: 0.3s;
+  }
+  .hero-copy > :nth-child(5) {
+    animation-delay: 0.38s;
+  }
+  .book-scene {
+    animation: zito-fade 1.2s 0.15s ease-out both;
+  }
+  .site-header {
+    animation: zito-fade 0.8s ease-out both;
+  }
+  .guide-strip {
+    animation: zito-fade 1s 0.5s ease-out both;
+  }
+
+  /* O livro flutua, a órbita respira, o selo balança. */
+  .hero-book {
+    animation:
+      zito-rise 1.1s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+      zito-float 6s 1.4s ease-in-out infinite;
+  }
+  .book-orbit {
+    animation: zito-breathe 7s ease-in-out infinite;
+  }
+  .price-seal {
+    animation:
+      zito-rise 0.9s 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+      zito-sway 5s 1.6s ease-in-out infinite;
+  }
+  .book-scene .scene-caption,
+  .book-scene .book-caption {
+    animation: zito-fade 1s 0.9s ease-out both;
+  }
+
+  /* O traço do "caro." se desenha. */
+  .marker-emphasis::after {
+    transform-origin: left center;
+    animation: zito-draw 0.7s 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+  }
+
+  /* Botões: brilho discreto e seta que aponta. */
+  .buy-link:not(.header-buy) {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .buy-link:not(.header-buy)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(100deg, transparent, oklch(1 0 0 / 22%) 50%, transparent);
+    animation: zito-shine 5.5s 2s ease-in-out infinite;
+  }
+  .buy-link span {
+    transition: translate 0.25s ease;
+  }
+  .buy-link:hover span {
+    translate: 3px -3px;
+  }
+  .buy-link:disabled::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  /* Cards ganham resposta ao toque do mouse. */
+  .villain-card,
+  .method-card,
+  .receive-grid article {
+    transition:
+      translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s ease,
+      border-color 0.35s ease;
+  }
+  .villain-card:hover,
+  .method-card:hover,
+  .receive-grid article:hover {
+    translate: 0 -4px;
+    border-color: var(--caramel);
+    box-shadow: 0 14px 30px oklch(0.3 0.03 60 / 10%);
+  }
+  .villain-card .card-rule {
+    transform-origin: left center;
+    transition: scale 0.4s ease;
+  }
+  .villain-card:hover .card-rule {
+    scale: 1.6 1;
+  }
+  .method-card img {
+    transition:
+      rotate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      scale 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .method-card:hover img {
+    rotate: -6deg;
+    scale: 1.06;
+  }
+  .chapter {
+    transition: background-color 0.3s ease;
+  }
+  .chapter > span {
+    transition: translate 0.3s ease;
+  }
+  .chapter:hover {
+    background-color: var(--card);
+  }
+  .chapter:hover > span {
+    translate: 4px 0;
+  }
+  .offer-cover img {
+    transition:
+      rotate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+      scale 0.6s ease;
+  }
+  .offer-card:hover .offer-cover img {
+    rotate: 3deg;
+    scale: 1.03;
+  }
+
+  /* Resposta do FAQ abre com suavidade. */
+  .faq-item > div:not([hidden]) p {
+    animation: zito-rise 0.4s ease-out both;
+  }
+
+  /* Barra de compra no celular sobe ao carregar. */
+  .mobile-buy {
+    animation: zito-dock 0.6s 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  /* Revelação ao rolar, ativada pelo MotionLayer depois da hidratação. */
+  .zito-motion .zito-reveal {
+    opacity: 0;
+    translate: 0 26px;
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--zito-delay, 0ms),
+      translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--zito-delay, 0ms);
+  }
+  .zito-motion .zito-reveal.is-in {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .zito-motion .zito-curtain {
+    clip-path: inset(100% 0 0 0);
+    transition: clip-path 1.2s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .zito-motion .zito-curtain.is-in {
+    clip-path: inset(0 0 0 0);
+  }
+
+  /* Linha de progresso de leitura, só onde o navegador suporta. */
+  @supports (animation-timeline: scroll()) {
+    .zito-page::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--caramel);
+      transform-origin: left center;
+      z-index: 41;
+      pointer-events: none;
+      animation: zito-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}

@@ -10,6 +10,7 @@ import cold from "../assets/coldbrew.png.asset.json";
 import espressos from "../assets/espressos.jpg.asset.json";
 import moagem from "../assets/moagem.jpg.asset.json";
 import cerejas from "../assets/cerejas.jpg.asset.json";
+import { MotionLayer } from "./motion-layer";
 
 const chapters = [
   "Por que o seu café não fica bom",
@@ -557,6 +558,7 @@ export function ZitoPage() {
   useEffect(() => setReady(true), []);
   return (
     <div className="zito-page" data-testid={ready ? "page-ready" : "page-loading"}>
+      <MotionLayer />
       <header className="site-header wrap">
         <a href="#" aria-label="Zito Specialty Coffee, início">
           <img src={logo.url} alt="Zito Specialty Coffee" width={484} height={470} />
